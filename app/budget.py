@@ -1,41 +1,42 @@
-"""Per-request cost estimate and a per-tenant daily spend cap for AI calls.
+from __future__ import annotations
 
-Keep these names exactly (the public and hidden tests import them)."""
-from collections.abc import Callable
-from datetime import UTC, date, datetime
-
-from app.providers import LLMProvider
+from datetime import date
+from typing import Callable
 
 
-def estimate_cost_usd(provider: LLMProvider, prompt: str, max_output_tokens: int) -> float:
-    """Worst case: every allowed output token is produced.
+def estimate_cost_usd(provider, prompt: str, max_output_tokens: int) -> float:
+    return (
+        provider.count_tokens(prompt) * provider.price_in_per_mtok
+        + max_output_tokens * provider.price_out_per_mtok
+    ) / 1_000_000
 
-    (count_tokens(prompt) * price_in_per_mtok + max_output_tokens * price_out_per_mtok) / 1e6
-    """
-    raise NotImplementedError
 
-
-def actual_cost_usd(provider: LLMProvider, prompt: str, output_tokens: int) -> float:
-    """The same formula with the tokens actually produced."""
-    raise NotImplementedError
+def actual_cost_usd(provider, prompt: str, output_tokens: int) -> float:
+    return (
+        provider.count_tokens(prompt) * provider.price_in_per_mtok
+        + output_tokens * provider.price_out_per_mtok
+    ) / 1_000_000
 
 
 class DailyBudget:
-    """Per-tenant spend limit in USD. Budgets are per (tenant, today()) date; a new date
-    starts from zero."""
+    def __init__(self, limit_usd: float, today: Callable[[], date] = date.today):
+        self.limit_usd = limit_usd
+        self._today = today
+        self._spent: dict[tuple[date, str], float] = {}
 
-    def __init__(self, limit_usd: float, today: Callable[[], date] = lambda: datetime.now(UTC).date()):
-        raise NotImplementedError
+    def _key(self, tenant: str) -> tuple[date, str]:
+        return (self._today(), tenant)
 
     def remaining(self, tenant: str) -> float:
-        """How much `tenant` can still spend today."""
-        raise NotImplementedError
+        return self.limit_usd - self._spent.get(self._key(tenant), 0.0)
 
     def try_reserve(self, tenant: str, amount: float) -> bool:
-        """Reserve `amount` for `tenant` and return True, only if amount <= remaining(tenant)."""
-        raise NotImplementedError
+        if amount <= self.remaining(tenant):
+            k = self._key(tenant)
+            self._spent[k] = self._spent.get(k, 0.0) + amount
+            return True
+        return False
 
     def settle(self, tenant: str, reserved: float, actual: float) -> None:
-        """Replace a reservation with the actual cost (actual may be 0, or more or less than
-        reserved)."""
-        raise NotImplementedError
+        k = self._key(tenant)
+        self._spent[k] = max(0.0, self._spent.get(k, 0.0) - reserved + actual)
