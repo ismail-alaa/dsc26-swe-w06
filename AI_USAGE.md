@@ -1,22 +1,12 @@
-# AI usage
-
-Keep all three headings exactly as they are. If this file is missing or any heading is
-missing, the grader stops and gives 0 ("AI_USAGE.md missing or incomplete"). The content
-is not scored, but your Track Mentor reads it and the W8 defence can ask about it.
-
 ## Tools
-
-<!-- Which tools you used (ChatGPT, Copilot, Claude, Cursor, none...) and for which parts. -->
+(اكتب الأدوات اللي استخدمتها)
 
 ## What AI got wrong
-
-<!-- At least one thing an assistant got wrong that you changed, and how you noticed
-(a test failed, the docs said otherwise, you ran it). -->
+(اكتب حاجة حقيقية غلط فيها الـ AI أثناء الشغل)
 
 ## In my own words
+**Why is it safe to switch provider before the first token and not after?**
+(جملة أو اتنين بصياغتك من غير AI)
 
-<!-- Answer without AI, one or two sentences each. -->
-
-1. Why is it safe to switch provider before the first token and not after?
-
-2. Which checks did you put before the stream starts, and why could they not be error events instead?
+**Which checks did you put before the stream starts, and why could they not be error events instead?**
+(جملة أو اتنين بصياغتك من غير AI)
